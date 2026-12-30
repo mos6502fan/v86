@@ -21,6 +21,8 @@ public:
 private:
     std::uint8_t fetch8();
     std::uint16_t fetch16();
+    void push16(std::uint16_t value);
+    std::uint16_t pop16();
     void setZero(std::uint16_t value);
     Memory& memory_;
     std::ostream& output_;
