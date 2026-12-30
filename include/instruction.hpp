@@ -13,9 +13,15 @@ enum class Opcode : std::uint8_t {
     JMP   = 0x30,
     JZ    = 0x31,
     JNZ   = 0x32,
+    CALL  = 0x33,
+    RET   = 0x34,
     OUT   = 0x40,
     HLT   = 0xFF
 };
 
-enum class Register : std::uint8_t { AX = 0, BX, CX, DX, Count };
+// SP is the stack pointer; BP, SI and DI are general-purpose registers
+// reserved for future addressing and calling-convention features.
+enum class Register : std::uint8_t {
+    AX = 0, BX, CX, DX, SP, BP, SI, DI, Count
+};
 }
