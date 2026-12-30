@@ -27,4 +27,8 @@ if(BUILD_TESTING)
     )
     target_include_directories(v86_tests PRIVATE include)
     add_test(NAME cpu_tests COMMAND v86_tests)
+
+    add_executable(v86_assembler_tests tests/assembler_tests.cpp src/assembler.cpp)
+    target_include_directories(v86_assembler_tests PRIVATE include)
+    add_test(NAME assembler_tests COMMAND v86_assembler_tests)
 endif()
