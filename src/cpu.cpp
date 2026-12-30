@@ -9,6 +9,7 @@ CPU::CPU(Memory& memory, std::ostream& output) : memory_(memory), output_(output
 
 void CPU::reset(std::uint16_t entry) {
     registers_.fill(0);
+    registers_[static_cast<std::size_t>(Register::SP)] = 0xFFFE;
     ip_ = entry;
     zero_ = false;
     halted_ = false;
@@ -23,6 +24,19 @@ std::uint16_t CPU::fetch16() {
     const auto lo = fetch8();
     const auto hi = fetch8();
     return static_cast<std::uint16_t>(lo | (static_cast<std::uint16_t>(hi) << 8));
+}
+void CPU::push16(std::uint16_t value) {
+    auto& sp = registers_[static_cast<std::size_t>(Register::SP)];
+    if (sp < 2) throw std::runtime_error("Stack overflow");
+    sp = static_cast<std::uint16_t>(sp - 2);
+    memory_.write16(sp, value);
+}
+std::uint16_t CPU::pop16() {
+    auto& sp = registers_[static_cast<std::size_t>(Register::SP)];
+    if (sp > 0xFFFC) throw std::runtime_error("Stack underflow");
+    const auto value = memory_.read16(sp);
+    sp = static_cast<std::uint16_t>(sp + 2);
+    return value;
 }
 void CPU::setZero(std::uint16_t value) { zero_ = (value == 0); }
 
@@ -67,6 +81,8 @@ void CPU::step() {
     case Opcode::JMP: ip_ = fetch16(); break;
     case Opcode::JZ: { const auto address = fetch16(); if (zero_) ip_ = address; break; }
     case Opcode::JNZ: { const auto address = fetch16(); if (!zero_) ip_ = address; break; }
+    case Opcode::CALL: { const auto address = fetch16(); push16(ip_); ip_ = address; break; }
+    case Opcode::RET: ip_ = pop16(); break;
     case Opcode::OUT: {
         const auto r = fetch8();
         if (r >= static_cast<std::uint8_t>(Register::Count)) throw std::runtime_error("Invalid register");
@@ -90,6 +106,10 @@ void CPU::dump(std::ostream& out) const {
         << " BX=" << std::setw(4) << reg(Register::BX)
         << " CX=" << std::setw(4) << reg(Register::CX)
         << " DX=" << std::setw(4) << reg(Register::DX)
+        << " SP=" << std::setw(4) << reg(Register::SP)
+        << " BP=" << std::setw(4) << reg(Register::BP)
+        << " SI=" << std::setw(4) << reg(Register::SI)
+        << " DI=" << std::setw(4) << reg(Register::DI)
         << " IP=" << std::setw(4) << ip_
         << " ZF=" << (zero_ ? 1 : 0)
         << " HALT=" << (halted_ ? 1 : 0) << '\n';
